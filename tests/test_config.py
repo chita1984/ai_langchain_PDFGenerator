@@ -1,0 +1,146 @@
+"""Unit tests for credential handling and the model catalogue filter."""
+
+from __future__ import annotations
+
+import pytest
+
+from pdf_summarizer.config import (
+    DEFAULT_MODEL,
+    ConfigError,
+    Settings,
+    is_text_generation_model,
+    load_settings,
+    mask_secret,
+)
+
+
+# --------------------------------------------------------------------------- #
+# mask_secret
+# --------------------------------------------------------------------------- #
+
+
+def test_mask_secret_hides_middle_of_key():
+    masked = mask_secret("AQ.Ab8dEfGhIjKlMnOpQrStUvWxYz0123456789")
+
+    assert masked.startswith("AQ.")
+    assert masked.endswith("6789")
+    assert "Ab8dEfGhIjKlMnOpQrStUvWxYz012345" not in masked
+
+
+@pytest.mark.parametrize("value", [None, "", "   "])
+def test_mask_secret_handles_missing_values(value):
+    assert mask_secret(value) == "<missing>"
+
+
+def test_mask_secret_fully_masks_very_short_values():
+    assert mask_secret("abc") == "***"
+    assert set(mask_secret("abc")) == {"*"}
+
+
+# --------------------------------------------------------------------------- #
+# Settings
+# --------------------------------------------------------------------------- #
+
+
+def test_settings_rejects_empty_api_key():
+    with pytest.raises(ConfigError, match="GEMINI_API_KEY is empty"):
+        Settings(api_key="  ")
+
+
+def test_settings_defaults_come_from_constants():
+    settings = Settings(api_key="x" * 10)
+
+    assert settings.model == DEFAULT_MODEL
+    assert settings.max_retries == 3
+    assert settings.request_timeout == 120
+
+
+# --------------------------------------------------------------------------- #
+# load_settings
+# --------------------------------------------------------------------------- #
+
+
+def test_load_settings_reads_environment(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-value")
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-test-model")
+    monkeypatch.setenv("MAX_RETRIES", "5")
+
+    settings = load_settings()
+
+    assert settings.api_key == "test-key-value"
+    assert settings.model == "gemini-test-model"
+    assert settings.max_retries == 5
+
+
+def test_load_settings_prefers_gemini_key_over_google_key(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "primary")
+    monkeypatch.setenv("GOOGLE_API_KEY", "fallback")
+
+    assert load_settings().api_key == "primary"
+
+
+def test_load_settings_falls_back_to_google_key(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setenv("GOOGLE_API_KEY", "fallback")
+
+    assert load_settings().api_key == "fallback"
+
+
+def test_load_settings_rejects_non_integer_retries(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key-value")
+    monkeypatch.setenv("MAX_RETRIES", "many")
+
+    with pytest.raises(ConfigError, match="MAX_RETRIES must be an integer"):
+        load_settings()
+
+
+# --------------------------------------------------------------------------- #
+# Model catalogue filtering
+# --------------------------------------------------------------------------- #
+
+
+def _model(name: str, methods: list[str] | None = None, output_limit: int = 65536):
+    return {
+        "name": f"models/{name}",
+        "supportedGenerationMethods": methods or ["generateContent", "countTokens"],
+        "outputTokenLimit": output_limit,
+    }
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-flash-latest", "gemma-4-31b-it"],
+)
+def test_text_models_are_accepted(name):
+    assert is_text_generation_model(_model(name)) is True
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "gemini-2.5-flash-image",
+        "gemini-3-pro-image",
+        "nano-banana-pro-preview",
+        "gemini-2.5-flash-preview-tts",
+        "gemini-embedding-001",
+        "lyria-3-pro-preview",
+        "gemini-robotics-er-2-preview",
+        "gemini-2.5-computer-use-preview-10-2025",
+        "deep-research-preview-04-2026",
+        "antigravity-preview-latest",
+    ],
+)
+def test_non_text_models_are_rejected(name):
+    assert is_text_generation_model(_model(name)) is False
+
+
+def test_model_without_generate_content_is_rejected():
+    model = _model("gemini-x", methods=["embedContent"])
+
+    assert is_text_generation_model(model) is False
+
+
+def test_single_token_output_model_is_rejected():
+    model = _model("odd-model", output_limit=1)
+
+    assert is_text_generation_model(model) is False
