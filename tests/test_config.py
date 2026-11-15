@@ -60,38 +60,61 @@ def test_settings_defaults_come_from_constants():
 # --------------------------------------------------------------------------- #
 
 
-def test_load_settings_reads_environment(monkeypatch):
+@pytest.fixture()
+def isolated_env(tmp_path):
+    """A .env path that does not exist, so the real project .env is never read."""
+    return tmp_path / "absent.env"
+
+
+def test_load_settings_reads_environment(monkeypatch, isolated_env):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-value")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-test-model")
     monkeypatch.setenv("MAX_RETRIES", "5")
 
-    settings = load_settings()
+    settings = load_settings(env_path=isolated_env)
 
     assert settings.api_key == "test-key-value"
     assert settings.model == "gemini-test-model"
     assert settings.max_retries == 5
 
 
-def test_load_settings_prefers_gemini_key_over_google_key(monkeypatch):
+def test_load_settings_prefers_gemini_key_over_google_key(monkeypatch, isolated_env):
     monkeypatch.setenv("GEMINI_API_KEY", "primary")
     monkeypatch.setenv("GOOGLE_API_KEY", "fallback")
 
-    assert load_settings().api_key == "primary"
+    assert load_settings(env_path=isolated_env).api_key == "primary"
 
 
-def test_load_settings_falls_back_to_google_key(monkeypatch):
+def test_load_settings_falls_back_to_google_key(monkeypatch, isolated_env):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setenv("GOOGLE_API_KEY", "fallback")
 
-    assert load_settings().api_key == "fallback"
+    assert load_settings(env_path=isolated_env).api_key == "fallback"
 
 
-def test_load_settings_rejects_non_integer_retries(monkeypatch):
+def test_load_settings_rejects_non_integer_retries(monkeypatch, isolated_env):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key-value")
     monkeypatch.setenv("MAX_RETRIES", "many")
 
     with pytest.raises(ConfigError, match="MAX_RETRIES must be an integer"):
-        load_settings()
+        load_settings(env_path=isolated_env)
+
+
+def test_load_settings_reads_dotenv_file_when_present(monkeypatch, tmp_path):
+    """A real .env on disk is picked up for keys missing from the environment."""
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "GEMINI_API_KEY=from-file\n"
+        "GEMINI_MODEL=gemini-from-file\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+
+    settings = load_settings(env_path=env_file)
+
+    assert settings.api_key == "from-file"
+    assert settings.model == "gemini-from-file"
 
 
 # --------------------------------------------------------------------------- #

@@ -90,9 +90,11 @@ class Settings:
 
 def mask_secret(secret: str | None, *, keep: int = 4) -> str:
     """Render a secret safe for logs: ``AQ.****wxyz``."""
-    if not secret:
+    if secret is None:
         return "<missing>"
     secret = secret.strip()
+    if not secret:
+        return "<missing>"
     if len(secret) <= keep:
         return "*" * len(secret)
     return f"{secret[:3]}****{secret[-keep:]}"
