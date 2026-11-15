@@ -108,10 +108,20 @@ The **Ask questions** tab answers using only that document and cites pages.
 ## Project layout
 
 ```
-src/pdf_summarizer/   application package (config, ingest, chunking, chains, app)
-scripts/verify_env.py Phase 0 environment gate
-tests/                unit tests, no live API calls
-samples/              small committed PDF fixtures
+src/pdf_summarizer/
+  config.py           settings, masked secrets, Gemini model catalogue
+  ingest.py           PDF loading, text cleanup, scanned-page detection
+  chunking.py         token-aware splitting (two separate budgets)
+  chains.py           map-reduce summarisation and prose fallback
+  schema.py           Pydantic models for the structured summary
+  rag.py              embeddings + in-memory vector store Q&A
+  app.py              Streamlit UI (summary tab + Q&A tab)
+scripts/verify_env.py      Phase 0 environment gate
+scripts/summarize_cli.py   command-line summariser
+scripts/smoke_live.py      live end-to-end check against real Gemini
+tests/                     unit tests, no live API calls
+.github/workflows/ci.yml   pytest on Ubuntu/Windows x Python 3.11/3.12, plus lint
+samples/                   small committed PDF fixtures
 ```
 
 ## Security
