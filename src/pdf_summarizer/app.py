@@ -65,8 +65,9 @@ def _sidebar(settings) -> tuple[str, str, float]:
     except Exception as exc:  # noqa: BLE001 - the catalogue is a convenience
         # Never block the app because the model list could not be fetched.
         models = []
-        st.sidebar.caption(f"Could not fetch model list ({type(exc).__name__}); "
-                           "using the configured model.")
+        st.sidebar.caption(
+            f"Could not fetch model list ({type(exc).__name__}); using the configured model."
+        )
 
     if not models:
         models = [settings.model]
@@ -85,7 +86,11 @@ def _sidebar(settings) -> tuple[str, str, float]:
         horizontal=True,
     )
     temperature = st.sidebar.slider(
-        "Temperature", 0.0, 1.0, 0.2, 0.05,
+        "Temperature",
+        0.0,
+        1.0,
+        0.2,
+        0.05,
         help="Lower is more faithful to the source.",
     )
 
@@ -169,9 +174,7 @@ def main() -> None:
                 progress.progress(ratio, text=f"Summarising chunk {done} of {total}")
 
             try:
-                model = get_chat_model(
-                    model=model_name, temperature=temperature, settings=settings
-                )
+                model = get_chat_model(model=model_name, temperature=temperature, settings=settings)
                 result = summarize_document(
                     document,
                     model=model,
@@ -198,8 +201,7 @@ def main() -> None:
             )
             if result.degraded:
                 st.warning(
-                    "The model did not return structured output, so this summary "
-                    "is free-form text."
+                    "The model did not return structured output, so this summary is free-form text."
                 )
             st.markdown(result.summary.to_markdown())
             _download_buttons(result)
@@ -211,8 +213,7 @@ def main() -> None:
     # -------------------------------------------------------------------- Q&A
     with qa_tab:
         st.write(
-            "Answers come only from this document. The index lives in memory "
-            "for this session."
+            "Answers come only from this document. The index lives in memory for this session."
         )
 
         if st.button("Build question index"):
@@ -232,9 +233,7 @@ def main() -> None:
                 return
             with st.spinner("Thinking..."):
                 try:
-                    model = get_chat_model(
-                        model=model_name, temperature=0.0, settings=settings
-                    )
+                    model = get_chat_model(model=model_name, temperature=0.0, settings=settings)
                     answer = index.ask(question, model=model)
                 except Exception as exc:  # noqa: BLE001
                     st.error(f"Question failed: {exc}")

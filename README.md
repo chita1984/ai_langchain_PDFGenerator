@@ -1,5 +1,7 @@
 # Gemini LangChain PDF Summariser
 
+[![CI](https://github.com/chita1984/Gemini_Langchain/actions/workflows/ci.yml/badge.svg)](https://github.com/chita1984/Gemini_Langchain/actions/workflows/ci.yml)
+
 An end-to-end PDF summariser built with **LangChain** and **Google Gemini**:
 upload a PDF, get a structured summary, and ask follow-up questions about the
 document.
@@ -58,8 +60,16 @@ Your key is only ever printed masked, e.g. `AQ.****wxyz`.
 # run the app
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 
+# summarise from the command line
+.\.venv\Scripts\python.exe scripts\summarize_cli.py report.pdf --length detailed
+.\.venv\Scripts\python.exe scripts\summarize_cli.py report.pdf --json --out summary.json
+
 # unit tests (offline - no API key or network needed)
 .\.venv\Scripts\python.exe -m pytest
+
+# lint and format
+.\.venv\Scripts\python.exe -m pip install ruff
+.\.venv\Scripts\python.exe -m ruff check . ; .\.venv\Scripts\python.exe -m ruff format .
 
 # live end-to-end check against real Gemini
 .\.venv\Scripts\python.exe scripts\smoke_live.py
@@ -74,13 +84,26 @@ The **Ask questions** tab answers using only that document and cites pages.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Toolchain, credential validation, repo bootstrap | code done, **push pending auth** |
+| 0 | Toolchain, credential validation, repo bootstrap | done |
 | 1 | PDF ingestion and text extraction | done |
 | 2 | Token-aware chunking + map-reduce summary chain | done |
 | 3 | Structured, schema-validated summaries | done |
 | 4 | Streamlit UI + RAG Q&A tab | done |
-| 5 | Retries, token budget guards, CLI, tests | partly done |
-| 6 | Docs, GitHub Actions CI, `v0.1.0` tag | planned |
+| 5 | Retries, token budget guards, CLI, tests | done |
+| 6 | Docs, GitHub Actions CI, `v0.1.0` tag | done |
+
+## Design notes
+
+- **Map-reduce, not one big prompt.** Each chunk is summarised independently,
+  then merged. This keeps long documents working and bounds the cost of any
+  single request.
+- **Two chunk sizes.** Summarisation uses ~1500-token chunks; retrieval uses
+  ~400 because `gemini-embedding-001` rejects anything over 2048 tokens.
+- **Gemini counts its own tokens.** `tiktoken` is deliberately absent - it
+  tokenises a different vocabulary and mis-estimates Gemini limits.
+- **Secrets never touch the repo.** `.env` is gitignored and `verify_env.py`
+  only ever prints a masked key. Tests inject a dummy key so they can never
+  make a billable call.
 
 ## Project layout
 

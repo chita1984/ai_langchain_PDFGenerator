@@ -14,7 +14,6 @@ from pdf_summarizer.ingest import (
     load_pdf,
 )
 
-
 # --------------------------------------------------------------------------- #
 # clean_text
 # --------------------------------------------------------------------------- #
@@ -193,3 +192,22 @@ def test_report_warns_when_little_text(pdf_factory):
     document = load_pdf(pdf_factory([["a"], ["b"]]))
 
     assert "likely scanned" in ingest_report(document)
+
+
+def test_short_single_page_memo_is_not_flagged_as_scanned(pdf_factory):
+    """A brief but genuine document must not be mistaken for a scan."""
+    path = pdf_factory([["Quarterly update: revenue rose 12 percent to 48 million dollars."]])
+
+    document = load_pdf(path)
+
+    assert document.is_probably_scanned is False
+
+
+def test_many_pages_with_one_title_page_is_flagged_as_scanned(pdf_factory):
+    """Density, not absolute length, decides: ten pages have 25 chars total."""
+    pages = [["Scanned report title page"]] + [[""] for _ in range(9)]
+
+    document = load_pdf(pdf_factory(pages))
+
+    assert document.is_probably_scanned is True
+    assert document.page_count == 10

@@ -12,8 +12,9 @@ used here - it tokenises a different vocabulary and would mis-estimate limits.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Callable, Final, Sequence
+from typing import Final
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
@@ -132,14 +133,10 @@ class TextChunker:
                         f"{self.tolerance:.0%}. Reduce chunk_tokens."
                     )
 
-                chunks.append(
-                    Chunk(index=len(chunks), text=cleaned, pages=(page.page,))
-                )
+                chunks.append(Chunk(index=len(chunks), text=cleaned, pages=(page.page,)))
 
         if not chunks:
-            raise ChunkingError(
-                "Document produced no chunks - it may contain no usable text."
-            )
+            raise ChunkingError("Document produced no chunks - it may contain no usable text.")
 
         return chunks
 
@@ -184,9 +181,7 @@ def merge_adjacent(chunks: Sequence[Chunk], max_tokens: int, counter: TokenCount
     return merged
 
 
-def retrieval_chunker(
-    *, counter: TokenCounter | None = None
-) -> TextChunker:
+def retrieval_chunker(*, counter: TokenCounter | None = None) -> TextChunker:
     """Chunker sized for embedding, safely below the 2048-token hard limit."""
     return TextChunker(
         chunk_tokens=DEFAULT_RETRIEVAL_CHUNK_TOKENS,

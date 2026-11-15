@@ -169,9 +169,7 @@ def _http_get_json(url: str, timeout: int = 30) -> dict[str, Any]:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _http_post_json(
-    url: str, payload: dict[str, Any], timeout: int = 60
-) -> dict[str, Any]:
+def _http_post_json(url: str, payload: dict[str, Any], timeout: int = 60) -> dict[str, Any]:
     body = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         url,
@@ -198,10 +196,7 @@ def is_text_generation_model(model: dict[str, Any]) -> bool:
         return False
 
     # Embedding models expose a single-token output limit; exclude defensively.
-    if model.get("outputTokenLimit") == 1:
-        return False
-
-    return True
+    return model.get("outputTokenLimit") != 1
 
 
 def list_models(api_key: str, *, timeout: int = 30) -> list[dict[str, Any]]:

@@ -13,7 +13,6 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from pdf_summarizer.chunking import TextChunker
 from pdf_summarizer.ingest import PageText, PdfDocument
 from pdf_summarizer.rag import DocumentQA, RagError
-from pdf_summarizer.schema import Summary
 
 
 class BagOfWordsEmbeddings(Embeddings):
@@ -63,9 +62,7 @@ class RecordingChatModel(BaseChatModel):
         **kwargs: Any,
     ) -> ChatResult:
         self.seen.append(list(messages))
-        return ChatResult(
-            generations=[ChatGeneration(message=AIMessage(content=self.response))]
-        )
+        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=self.response))])
 
 
 SMALL_CHUNKER = TextChunker(
@@ -76,9 +73,7 @@ SMALL_CHUNKER = TextChunker(
 def make_document(*texts: str) -> PdfDocument:
     return PdfDocument(
         name="ops.pdf",
-        pages=tuple(
-            PageText(page=index, text=text) for index, text in enumerate(texts, start=1)
-        ),
+        pages=tuple(PageText(page=index, text=text) for index, text in enumerate(texts, start=1)),
     )
 
 
@@ -108,9 +103,7 @@ def test_retrieval_ranks_the_relevant_page_first():
         "parcels and revenue grew strongly",
         "drivers remain hard to hire",
     )
-    qa = DocumentQA.build(
-        document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER
-    )
+    qa = DocumentQA.build(document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER)
 
     passages = qa.retrieve("revenue", k=1)
 
@@ -120,9 +113,7 @@ def test_retrieval_ranks_the_relevant_page_first():
 
 def test_retrieved_documents_carry_source_metadata():
     document = make_document("hedging expires in september")
-    qa = DocumentQA.build(
-        document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER
-    )
+    qa = DocumentQA.build(document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER)
 
     passages = qa.retrieve("hedging", k=1)
 
@@ -155,9 +146,7 @@ def test_empty_question_is_rejected(question):
 
 def test_ask_returns_answer_and_pages():
     document = make_document("revenue rose", "drivers fell")
-    qa = DocumentQA.build(
-        document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER
-    )
+    qa = DocumentQA.build(document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER)
 
     result = qa.ask("revenue", model=RecordingChatModel(), k=1)
 
@@ -177,9 +166,7 @@ def test_ask_requires_a_model():
 
 def test_pages_are_deduplicated():
     document = make_document("revenue " * 80)
-    qa = DocumentQA.build(
-        document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER
-    )
+    qa = DocumentQA.build(document, embeddings=BagOfWordsEmbeddings(), chunker=SMALL_CHUNKER)
 
     result = qa.ask("revenue", model=RecordingChatModel(), k=4)
 

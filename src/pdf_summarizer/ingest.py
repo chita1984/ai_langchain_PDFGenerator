@@ -18,10 +18,6 @@ from pypdf.errors import PdfReadError
 
 # A page with fewer characters than this is almost certainly an image scan.
 _MIN_CHARS_PER_PAGE: Final[int] = 20
-# Below this total, treat the whole document as unusable rather than summarising
-# something meaningless.
-_MIN_TOTAL_CHARS: Final[int] = 200
-
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _HORIZONTAL_SPACE = re.compile(r"[ \t\u00a0]+")
 _EXCESS_NEWLINES = re.compile(r"\n{3,}")
@@ -74,12 +70,15 @@ class PdfDocument:
 
     @property
     def is_probably_scanned(self) -> bool:
-        """True when there is far too little text for the page count."""
+        """True when there is far too little text for the page count.
+
+        Judged per page rather than in absolute characters: a short one-page
+        memo is perfectly readable, while a 200-page scan with a text title
+        page is not.
+        """
         if self.page_count == 0:
             return True
-        if self.total_chars < _MIN_TOTAL_CHARS:
-            return True
-        return self.total_chars < _MIN_CHARS_PER_PAGE * self.page_count
+        return (self.total_chars / self.page_count) < _MIN_CHARS_PER_PAGE
 
 
 # --------------------------------------------------------------------------- #
@@ -202,9 +201,7 @@ def _read_metadata(reader: PdfReader) -> dict[str, Any]:
 
 def ingest_report(document: PdfDocument) -> str:
     """One-line human-readable summary, useful for logs and the UI."""
-    parts = [
-        f"{document.name}: {document.page_count} pages, {document.total_chars:,} chars"
-    ]
+    parts = [f"{document.name}: {document.page_count} pages, {document.total_chars:,} chars"]
     if document.blank_pages:
         shown = ", ".join(str(page) for page in document.blank_pages[:10])
         more = "" if len(document.blank_pages) <= 10 else " ..."

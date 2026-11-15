@@ -22,7 +22,6 @@ from pdf_summarizer.chunking import TextChunker
 from pdf_summarizer.ingest import PageText, PdfDocument
 from pdf_summarizer.schema import Summary
 
-
 # --------------------------------------------------------------------------- #
 # Fake models
 # --------------------------------------------------------------------------- #
@@ -56,12 +55,14 @@ class StructuredChatModel(ScriptedChatModel):
     """Supports structured output, returning a fixed Summary."""
 
     def with_structured_output(self, schema: Any, **kwargs: Any):
-        return RunnableLambda(lambda _: Summary(
-            title="Structured title",
-            document_type="report",
-            executive_summary="Structured executive summary.",
-            key_points=["point one", "point two"],
-        ))
+        return RunnableLambda(
+            lambda _: Summary(
+                title="Structured title",
+                document_type="report",
+                executive_summary="Structured executive summary.",
+                key_points=["point one", "point two"],
+            )
+        )
 
 
 class FailsOnFirstChunkModel(StructuredChatModel):
@@ -82,9 +83,7 @@ class FailsOnFirstChunkModel(StructuredChatModel):
 def make_document(*texts: str, name: str = "sample.pdf") -> PdfDocument:
     return PdfDocument(
         name=name,
-        pages=tuple(
-            PageText(page=index, text=text) for index, text in enumerate(texts, start=1)
-        ),
+        pages=tuple(PageText(page=index, text=text) for index, text in enumerate(texts, start=1)),
     )
 
 
@@ -224,9 +223,7 @@ def test_partial_chunk_failure_is_noted_in_limitations():
     document = make_document(" ".join(["word"] * 300))
     model = FailsOnFirstChunkModel(responses=["ok summary"])
 
-    result = summarize_document(
-        document, model=model, chunker=SMALL_CHUNKER, max_concurrency=1
-    )
+    result = summarize_document(document, model=model, chunker=SMALL_CHUNKER, max_concurrency=1)
 
     assert any("could not be summarised" in note for note in result.summary.limitations)
 
@@ -259,9 +256,7 @@ def test_invalid_max_concurrency_raises(bad_value):
     document = make_document("text " * 60)
 
     with pytest.raises(SummaryError, match="max_concurrency"):
-        summarize_document(
-            document, model=StructuredChatModel(), max_concurrency=bad_value
-        )
+        summarize_document(document, model=StructuredChatModel(), max_concurrency=bad_value)
 
 
 def test_invalid_max_chunks_raises():

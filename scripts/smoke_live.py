@@ -17,7 +17,6 @@ for extra in (PROJECT_ROOT / "src", PROJECT_ROOT / "tests"):
         sys.path.insert(0, str(extra))
 
 from conftest import build_pdf_bytes  # noqa: E402
-
 from pdf_summarizer.chains import summarize_document  # noqa: E402
 from pdf_summarizer.config import get_chat_model, load_settings  # noqa: E402
 from pdf_summarizer.ingest import ingest_report, load_pdf  # noqa: E402

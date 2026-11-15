@@ -8,7 +8,6 @@ clean and no user document is written to disk.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
 
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -68,7 +67,7 @@ class DocumentQA:
         *,
         embeddings: Embeddings,
         chunker: TextChunker | None = None,
-    ) -> "DocumentQA":
+    ) -> DocumentQA:
         if not document.text.strip():
             raise RagError(f"{document.name} contains no text to index.")
 

@@ -16,8 +16,8 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC = PROJECT_ROOT / "src"
@@ -56,9 +56,7 @@ def with_retry(fn, *, attempts: int = 3, base_delay: float = 2.0):
         try:
             return fn()
         except Exception as exc:  # noqa: BLE001
-            if index == attempts - 1 or not any(
-                marker in str(exc) for marker in transient_markers
-            ):
+            if index == attempts - 1 or not any(marker in str(exc) for marker in transient_markers):
                 raise
             delay = base_delay * (2**index)
             print(f"       transient error, retrying in {delay:.0f}s ...")
@@ -105,8 +103,7 @@ def _check_model() -> tuple[bool, str]:
             if "generateContent" in (meta.get("supportedGenerationMethods") or [])
         )
         return False, (
-            f"GEMINI_MODEL={settings.model!r} not found. "
-            f"Try one of: {', '.join(available[:8])}"
+            f"GEMINI_MODEL={settings.model!r} not found. Try one of: {', '.join(available[:8])}"
         )
 
     methods = model.get("supportedGenerationMethods") or []
@@ -176,9 +173,11 @@ def _check_gh() -> tuple[bool, str]:
     exe = shutil.which("gh")
     if not exe:
         return False, "gh not on PATH - install GitHub.cli then reopen the shell"
-    version = subprocess.run(
-        [exe, "--version"], capture_output=True, text=True, timeout=30
-    ).stdout.strip().splitlines()[0]
+    version = (
+        subprocess.run([exe, "--version"], capture_output=True, text=True, timeout=30)
+        .stdout.strip()
+        .splitlines()[0]
+    )
     return True, version
 
 
@@ -187,9 +186,7 @@ def _check_gh_auth() -> tuple[bool, str]:
     exe = shutil.which("gh")
     if not exe:
         return False, "skipped - gh missing"
-    result = subprocess.run(
-        [exe, "auth", "status"], capture_output=True, text=True, timeout=60
-    )
+    result = subprocess.run([exe, "auth", "status"], capture_output=True, text=True, timeout=60)
     if result.returncode != 0:
         return False, "not logged in - run: gh auth login --web --git-protocol https"
     output = (result.stdout + result.stderr).strip()

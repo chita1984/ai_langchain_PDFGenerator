@@ -13,7 +13,6 @@ from pdf_summarizer.config import (
     mask_secret,
 )
 
-
 # --------------------------------------------------------------------------- #
 # mask_secret
 # --------------------------------------------------------------------------- #
@@ -104,8 +103,7 @@ def test_load_settings_reads_dotenv_file_when_present(monkeypatch, tmp_path):
     """A real .env on disk is picked up for keys missing from the environment."""
     env_file = tmp_path / ".env"
     env_file.write_text(
-        "GEMINI_API_KEY=from-file\n"
-        "GEMINI_MODEL=gemini-from-file\n",
+        "GEMINI_API_KEY=from-file\nGEMINI_MODEL=gemini-from-file\n",
         encoding="utf-8",
     )
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)

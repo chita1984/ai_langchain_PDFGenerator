@@ -6,8 +6,8 @@ without committing binary fixtures to the repository.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 import pytest
 
@@ -85,6 +85,18 @@ def build_pdf_bytes(pages: list[list[str]]) -> bytes:
     out += f"trailer\n<< /Size {count} /Root 1 0 R >>\nstartxref\n{xref_offset}\n%%EOF\n".encode()
 
     return bytes(out)
+
+
+@pytest.fixture(autouse=True)
+def offline_api_key(monkeypatch):
+    """Keep the suite hermetic: never read the developer's real key.
+
+    `load_settings` uses `load_dotenv(override=False)`, so a value already in
+    the environment wins over `.env`. Setting a dummy here means tests can
+    never accidentally make a billable call or depend on a local `.env`.
+    """
+    monkeypatch.setenv("GEMINI_API_KEY", "ci-dummy-key-not-real")
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
 
 
 @pytest.fixture()

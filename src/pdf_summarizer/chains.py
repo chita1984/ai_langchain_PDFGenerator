@@ -11,9 +11,9 @@ cost of a single oversized request.
 from __future__ import annotations
 
 import time
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from typing import Callable, Sequence
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.output_parsers import StrOutputParser
@@ -122,9 +122,7 @@ def summarize_document(
     started = time.perf_counter()
 
     if not document.pages or not document.text.strip():
-        raise SummaryError(
-            f"{document.name} has no extractable text to summarise."
-        )
+        raise SummaryError(f"{document.name} has no extractable text to summarise.")
     if max_concurrency < 1:
         raise SummaryError("max_concurrency must be at least 1.")
     if max_chunks < 1:
@@ -167,22 +165,19 @@ def summarize_document(
             for chunk in chunks
         }
 
-        completed = 0
-        for future in as_completed(futures):
+        for completed, future in enumerate(as_completed(futures), start=1):
             index = futures[future]
             try:
                 partials[index] = str(future.result()).strip()
             except Exception as exc:  # noqa: BLE001 - collected, reported below
                 failures.append(exc)
                 partials[index] = ""
-            completed += 1
             if on_progress:
                 on_progress(completed, total)
 
     if failures and all(not partial for partial in partials):
         raise SummaryError(
-            f"Every chunk failed to summarise ({len(failures)} errors). "
-            f"First error: {failures[0]}"
+            f"Every chunk failed to summarise ({len(failures)} errors). First error: {failures[0]}"
         )
 
     usable = [partial for partial in partials if partial]
@@ -199,8 +194,7 @@ def summarize_document(
 
     if failures:
         summary.limitations.append(
-            f"{len(failures)} of {total} chunks could not be summarised "
-            "and were omitted."
+            f"{len(failures)} of {total} chunks could not be summarised and were omitted."
         )
 
     return SummaryResult(
