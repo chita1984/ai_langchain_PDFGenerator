@@ -54,12 +54,19 @@ Your key is only ever printed masked, e.g. `AQ.****wxyz`.
 
 ## Usage
 
-> The app lands in Phase 4. Until then:
-
 ```powershell
-# unit tests (no network, no API key needed)
+# run the app
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+
+# unit tests (offline - no API key or network needed)
 .\.venv\Scripts\python.exe -m pytest
+
+# live end-to-end check against real Gemini
+.\.venv\Scripts\python.exe scripts\smoke_live.py
 ```
+
+Then upload a PDF, choose a summary length, and click **Summarise document**.
+The **Ask questions** tab answers using only that document and cites pages.
 
 ---
 
@@ -67,12 +74,12 @@ Your key is only ever printed masked, e.g. `AQ.****wxyz`.
 
 | Phase | Scope | Status |
 |---|---|---|
-| 0 | Toolchain, credential validation, repo bootstrap | in progress |
-| 1 | PDF ingestion and text extraction | planned |
-| 2 | Token-aware chunking + map-reduce summary chain | planned |
-| 3 | Structured, schema-validated summaries | planned |
-| 4 | Streamlit UI + RAG Q&A tab | planned |
-| 5 | Retries, token budget guards, CLI, tests | planned |
+| 0 | Toolchain, credential validation, repo bootstrap | code done, **push pending auth** |
+| 1 | PDF ingestion and text extraction | done |
+| 2 | Token-aware chunking + map-reduce summary chain | done |
+| 3 | Structured, schema-validated summaries | done |
+| 4 | Streamlit UI + RAG Q&A tab | done |
+| 5 | Retries, token budget guards, CLI, tests | partly done |
 | 6 | Docs, GitHub Actions CI, `v0.1.0` tag | planned |
 
 ## Project layout
