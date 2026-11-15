@@ -108,11 +108,41 @@ def _int_env(name: str, default: int) -> int:
         raise ConfigError(f"{name} must be an integer, got {raw!r}.") from exc
 
 
+def _read_dotenv_fallback(path: Path) -> dict[str, str]:
+    """Parse a simple ``KEY=value`` .env file without python-dotenv.
+
+    Only used before dependencies are installed (e.g. the first run of
+    ``scripts/verify_env.py``). Supports comments, blank lines, optional
+    ``export`` prefixes and single/double quoted values.
+    """
+    values: dict[str, str] = {}
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key = key.strip().removeprefix("export ").strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        else:
+            value = value.split(" #", 1)[0].rstrip()
+        if key:
+            values[key] = value
+    return values
+
+
 def load_settings(*, env_path: Path | None = None) -> Settings:
     """Load `.env` (once) and return validated settings."""
     path = env_path or ENV_PATH
-    if load_dotenv is not None and path.exists():
-        load_dotenv(dotenv_path=path, override=False)
+    if path.exists():
+        if load_dotenv is not None:
+            load_dotenv(dotenv_path=path, override=False)
+        else:
+            # Dependencies not installed yet - parse manually, never override
+            # values that are already present in the real environment.
+            for key, value in _read_dotenv_fallback(path).items():
+                os.environ.setdefault(key, value)
 
     # GEMINI_API_KEY is what LangChain's Google GenAI integration reads in v4+;
     # fall back to GOOGLE_API_KEY for users coming from Vertex-style setups.

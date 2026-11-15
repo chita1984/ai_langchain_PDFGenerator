@@ -95,6 +95,35 @@ def test_load_settings_rejects_non_integer_retries(monkeypatch):
 
 
 # --------------------------------------------------------------------------- #
+# .env fallback parser (used before python-dotenv is installed)
+# --------------------------------------------------------------------------- #
+
+
+def test_fallback_parser_handles_quotes_comments_and_export(tmp_path):
+    from pdf_summarizer.config import _read_dotenv_fallback
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(
+        "# a comment\n"
+        "\n"
+        "GEMINI_API_KEY=abc123\n"
+        'GEMINI_MODEL="gemini-3.1-flash-lite"\n'
+        "export MAX_RETRIES='5'\n"
+        "REQUEST_TIMEOUT=120  # inline comment\n"
+        "MALFORMED_LINE\n",
+        encoding="utf-8",
+    )
+
+    values = _read_dotenv_fallback(env_file)
+
+    assert values["GEMINI_API_KEY"] == "abc123"
+    assert values["GEMINI_MODEL"] == "gemini-3.1-flash-lite"
+    assert values["MAX_RETRIES"] == "5"
+    assert values["REQUEST_TIMEOUT"] == "120"
+    assert "MALFORMED_LINE" not in values
+
+
+# --------------------------------------------------------------------------- #
 # Model catalogue filtering
 # --------------------------------------------------------------------------- #
 

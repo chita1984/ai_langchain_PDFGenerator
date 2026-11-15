@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from typing import Callable
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC = PROJECT_ROOT / "src"
@@ -25,62 +26,44 @@ if str(SRC) not in sys.path:
 
 from pdf_summarizer.config import (  # noqa: E402
     ENV_PATH,
-    PROJECT_ROOT as CFG_ROOT,
-    ConfigError,
     generate_text,
     list_models,
     load_settings,
-    mask_secret,
 )
 
 # --------------------------------------------------------------------------- #
-# Tiny check harness
+# Check registry - functions are registered at import, executed in main()
 # --------------------------------------------------------------------------- #
 
-_results: list[tuple[str, bool, str]] = []
+CheckFn = Callable[[], "tuple[bool, str]"]
+_CHECKS: list[tuple[str, CheckFn]] = []
 
 
-def record(name: str, ok: bool, detail: str = "") -> bool:
-    _results.append((name, ok, detail))
-    icon = "PASS" if ok else "FAIL"
-    print(f"  [{icon}] {name}" + (f" - {detail}" if detail else ""))
-    return ok
+def check(name: str) -> Callable[[CheckFn], CheckFn]:
+    """Register a check. The function must return ``(ok, detail)``."""
 
-
-def check(name: str):
-    """Decorator wrapping a check function that returns (ok, detail)."""
-
-    def wrapper(fn):
-        print(f"\n> {name}")
-        try:
-            ok, detail = fn()
-        except Exception as exc:  # noqa: BLE001 - report, never crash the gate
-            ok, detail = False, f"{type(exc).__name__}: {exc}"
-        record(name, bool(ok), detail)
+    def register(fn: CheckFn) -> CheckFn:
+        _CHECKS.append((name, fn))
         return fn
 
-    return wrapper
+    return register
 
 
 def with_retry(fn, *, attempts: int = 3, base_delay: float = 2.0):
     """Retry transient failures (429 / 5xx) with exponential backoff."""
-    last: Exception | None = None
+    transient_markers = ("429", "500", "502", "503", "504", "timed out")
     for index in range(attempts):
         try:
             return fn()
         except Exception as exc:  # noqa: BLE001
-            last = exc
-            message = str(exc)
-            transient = any(
-                marker in message for marker in ("429", "500", "502", "503", "504", "timed out")
-            )
-            if index == attempts - 1 or not transient:
+            if index == attempts - 1 or not any(
+                marker in str(exc) for marker in transient_markers
+            ):
                 raise
             delay = base_delay * (2**index)
             print(f"       transient error, retrying in {delay:.0f}s ...")
             time.sleep(delay)
-    if last:
-        raise last
+    raise RuntimeError("unreachable")
 
 
 # --------------------------------------------------------------------------- #
@@ -121,18 +104,16 @@ def _check_model() -> tuple[bool, str]:
             for name, meta in by_name.items()
             if "generateContent" in (meta.get("supportedGenerationMethods") or [])
         )
-        sample = ", ".join(available[:8])
         return False, (
             f"GEMINI_MODEL={settings.model!r} not found. "
-            f"Try one of: {sample}"
+            f"Try one of: {', '.join(available[:8])}"
         )
 
     methods = model.get("supportedGenerationMethods") or []
     if "generateContent" not in methods:
         return False, f"{settings.model} does not support generateContent ({methods})"
 
-    limit = model.get("inputTokenLimit", "?")
-    return True, f"{settings.model} (input limit {limit} tokens)"
+    return True, f"{settings.model} (input limit {model.get('inputTokenLimit', '?')} tokens)"
 
 
 @check("Content generation smoke test")
@@ -162,22 +143,21 @@ def _check_deps() -> tuple[bool, str]:
         "dotenv": "python-dotenv",
     }
     missing: list[str] = []
-    versions: list[str] = []
+    found: list[str] = []
     for module, package in required.items():
         try:
             mod = importlib.import_module(module)
         except ImportError:
             missing.append(package)
             continue
-        version = getattr(mod, "__version__", "?")
-        versions.append(f"{package}=={version}")
+        found.append(f"{package}=={getattr(mod, '__version__', '?')}")
 
     if missing:
         return False, (
-            "missing: " + ", ".join(missing) + ". Fix: "
-            ".venv\\Scripts\\python.exe -m pip install -r requirements.txt"
+            f"missing: {', '.join(missing)}. Fix: "
+            r".venv\Scripts\python.exe -m pip install -r requirements.txt"
         )
-    return True, f"{len(versions)} packages importable"
+    return True, f"{len(found)} packages importable"
 
 
 @check("Git installed")
@@ -210,9 +190,9 @@ def _check_gh_auth() -> tuple[bool, str]:
     result = subprocess.run(
         [exe, "auth", "status"], capture_output=True, text=True, timeout=60
     )
-    output = (result.stdout + result.stderr).strip()
     if result.returncode != 0:
         return False, "not logged in - run: gh auth login --web --git-protocol https"
+    output = (result.stdout + result.stderr).strip()
     account = next(
         (line.strip() for line in output.splitlines() if "account" in line.lower()),
         output.splitlines()[0] if output else "logged in",
@@ -228,19 +208,28 @@ def _check_gh_auth() -> tuple[bool, str]:
 def main() -> int:
     print("=" * 66)
     print(" Phase 0 environment verification")
-    print(f" project : {CFG_ROOT}")
-    print(f" python  : {sys.version.split()[0]} ({sys.executable})")
+    print(f" project : {PROJECT_ROOT}")
+    print(f" python  : {sys.version.split()[0]}")
     print("=" * 66)
 
-    failed = [name for name, ok, _ in _results if not ok]
-    total = len(_results)
+    failures: list[tuple[str, str]] = []
+    for name, fn in _CHECKS:
+        print(f"\n> {name}")
+        try:
+            ok, detail = fn()
+        except Exception as exc:  # noqa: BLE001 - report, never crash the gate
+            ok, detail = False, f"{type(exc).__name__}: {exc}"
+        print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" - {detail}" if detail else ""))
+        if not ok:
+            failures.append((name, detail))
 
+    total = len(_CHECKS)
     print("\n" + "=" * 66)
-    if failed:
-        print(f" RESULT: {total - len(failed)}/{total} checks passed")
+    if failures:
+        print(f" RESULT: {total - len(failures)}/{total} checks passed")
         print(" Blocking issues:")
-        for name in failed:
-            print(f"   - {name}")
+        for name, detail in failures:
+            print(f"   - {name}: {detail}")
         print("=" * 66)
         return 1
 
