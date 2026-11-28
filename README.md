@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/chita1984/Gemini_Langchain/actions/workflows/ci.yml/badge.svg)](https://github.com/chita1984/Gemini_Langchain/actions/workflows/ci.yml)
 
+**Live app:** [Open the PDF Summariser](https://geminilangchainp-qtyas75g8ishmn3xe2uonk.streamlit.app/)
+
 An end-to-end PDF summariser built with **LangChain** and **Google Gemini**:
 upload a PDF, get a structured summary, and ask follow-up questions about the
 document.
