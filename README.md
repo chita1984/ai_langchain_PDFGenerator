@@ -8,6 +8,8 @@ analysis and optional key quotes. Long documents are handled with a map-reduce
 chain: every token-bounded chunk is summarized, then the chunk summaries are
 merged into one cohesive result.
 
+**Live app:** [Open the PDF AI Summarizer](https://geminilangchainp-qtyas75g8ishmn3xe2uonk.streamlit.app/)
+
 Inspired by [niti007/pdfsummarizer-gemini](https://github.com/niti007/pdfsummarizer-gemini),
 with an added Phase 0 environment gate, offline tests and CI.
 
@@ -88,6 +90,7 @@ ruff check .
 
 ```
 app.py               Streamlit UI (settings, upload, results, downloads)
+streamlit_app.py     Streamlit Cloud entry point (delegates to app.py)
 pdf_processor.py     PDF text extraction, cleaning, token counting, chunking
 summarizer.py        Gemini calls: chunk summaries, combine, analysis, quotes
 prompts.py           All ChatPromptTemplates and summary styles
@@ -150,8 +153,15 @@ options in `app.py`.
 
 ## Deploy to Streamlit Community Cloud
 
+This repository is already connected to Streamlit Community Cloud. The existing
+app uses `streamlit_app.py` as its main file, so every push to `main`
+redeploys the live app above.
+
+To create a separate deployment:
+
 1. Push this repository to GitHub.
-2. Create a new app at https://share.streamlit.io pointing at `app.py`.
+2. Create a new app at https://share.streamlit.io pointing at `app.py` (or
+   `streamlit_app.py`).
 3. In **App settings → Secrets**, add:
 
 ```toml
