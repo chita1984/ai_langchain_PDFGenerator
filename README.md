@@ -1,6 +1,7 @@
 # 📄 PDF AI Summarizer — LangChain + Google Gemini
 
 [![CI](https://github.com/chita1984/ai_langchain_PDFGenerator/actions/workflows/ci.yml/badge.svg)](https://github.com/chita1984/ai_langchain_PDFGenerator/actions/workflows/ci.yml)
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/deploy?repository=chita1984/ai_langchain_PDFGenerator&branch=main&mainModule=streamlit_app.py)
 
 A Streamlit app that summarizes PDF documents with **Google Gemini** through
 **LangChain**. Upload a PDF, pick a summary style, and get a summary, a structure
