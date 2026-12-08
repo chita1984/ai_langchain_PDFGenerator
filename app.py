@@ -22,7 +22,19 @@ MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"]
 st.set_page_config(page_title="PDF AI Summarizer", page_icon="📄", layout="wide")
 
 
+def hydrate_secrets() -> None:
+    """Copy Streamlit Cloud secrets into env vars when running on Community Cloud."""
+    try:
+        for key in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+            if not os.getenv(key) and key in st.secrets:
+                os.environ[key] = str(st.secrets[key])
+    except Exception:  # noqa: BLE001 - no secrets configured locally
+        pass
+
+
 def main() -> None:
+    hydrate_secrets()
+
     st.title("📄 PDF Reader + AI Summarizer")
     st.markdown("Upload a PDF document and get intelligent summaries powered by Google Gemini.")
 

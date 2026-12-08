@@ -162,7 +162,8 @@ To create a separate deployment:
 1. Push this repository to GitHub.
 2. Create a new app at https://share.streamlit.io pointing at `app.py` (or
    `streamlit_app.py`).
-3. In **App settings → Secrets**, add:
+3. In **App settings → Secrets**, add (the app reads these from either the
+   environment or `st.secrets`):
 
 ```toml
 GEMINI_API_KEY = "your_key_here"
