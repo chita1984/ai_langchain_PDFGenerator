@@ -9,7 +9,7 @@ analysis and optional key quotes. Long documents are handled with a map-reduce
 chain: every token-bounded chunk is summarized, then the chunk summaries are
 merged into one cohesive result.
 
-**Live app:** [Open the PDF AI Summarizer](https://geminilangchainp-qtyas75g8ishmn3xe2uonk.streamlit.app/)
+**Live app:** [Open the PDF AI Summarizer](https://ailangchainpdfgenerator-fj6opdby9vsnpjhxcxyycy.streamlit.app/)
 
 Inspired by [niti007/pdfsummarizer-gemini](https://github.com/niti007/pdfsummarizer-gemini),
 with an added Phase 0 environment gate, offline tests and CI.
